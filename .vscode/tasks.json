@@ -10,6 +10,7 @@
                 "${file}",
                 "-o",
                 "${fileDirname}/${fileBasenameNoExtension}",
+                "-I/usr/include/opus",
                 "-lsndfile",
                 "-I/usr/include/python3.12",
                 "-I/usr/lib/python3/dist-packages/numpy/core/include",

@@ -11,9 +11,18 @@ namespace plt = matplotlibcpp;
 
 
 template<typename T>
-void printline(T line) {
-    std::cout << line << '\n';
+void printLine(T line) {
+    std::cout << line << "\n";
 };
+
+template<typename T>
+void printVec(std::vector<T> vec) {
+    std::cout << "{";
+    for (const auto& i: vec) {
+        std::cout << i << " ";
+    }
+    std::cout << "\n";
+}
 
 class SoundFile {
 
@@ -27,7 +36,7 @@ class SoundFile {
         sf_count_t size = 0;
         const int format = SF_FORMAT_WAV | SF_FORMAT_FLOAT;
 
-        std::vector<std::vector<float>> channels;
+        //std::vector<std::vector<float>> channels;
         std::vector<float> samples;
 
         bool FileError() {
@@ -50,23 +59,30 @@ class SoundFile {
                 frames = file.frames();
                 size = frames * channel_count;
 
-                channels.resize(channel_count);
+                //channels.resize(channel_count);
                 samples.resize(size);
 
+                /*
                 for (auto& vec: channels) {
                     vec.resize(frames);
                 }
+                */
 
                 file.read(samples.data(), size);
                 
+                /*
                 for (int i = 0; i < (frames * channel_count); ++i) {
                     channels[i % channel_count][std::floor(i / channel_count)] = samples[i];
                 }
+                */
 
         };
 
         SoundFile(const std::string& filePath) : SoundFile(filePath.c_str()) {};
 
+        std::vector<float> get_samples() const {
+            return samples;
+        }
 
         int get_channel_count() const {
             return channel_count;
@@ -80,12 +96,13 @@ class SoundFile {
             return frames;
         }
 
-        long long int get_size() const {
+        sf_count_t get_size() const {
             return size;
         }
 
+        /*
         void print_channels() {
-
+            
             for (int i = 0; i < channel_count; ++i) {
                 for (size_t g = 0; g < channels[i].size(); ++g) {
                     std::cout << channels[i][g] << ", ";
@@ -94,43 +111,31 @@ class SoundFile {
             }
             
             return;
-
+        
         }
-
+        
         std::vector<float> get_combined_channels() const {
-
+            
             std::vector<float> combined_channels(frames * channel_count);
-
+            
             for (int i = 0; i < channel_count; ++i) {
                 for (sf_count_t g = 0; g < frames; ++g) {
                     combined_channels[i + (g * channel_count)] = channels[i][g];
                 }
             }
-
+            
             return combined_channels;
-
+            
         }
-
-        void alter_all_channels(float offset) {
-
-            for (int i = 0; i < channel_count; ++i) {
-                for (sf_count_t g = 0; g < frames; ++g) {
-                    channels[i][g] += offset;
-                }
-            }
-
-            return;
-
-        }
+    
+        */
 
         void write_to_file(const char* fname) {
             
             SndfileHandle wfile(fname, SFM_WRITE, format, channel_count, sample_rate);
 
-            std::vector<float> combined_channels = get_combined_channels();
-
             if (wfile) {
-                wfile.write(combined_channels.data(), size);
+                wfile.write(samples.data(), size);
             } else {
                 std::cerr << "Failed to write file." << std::endl;
 
@@ -140,10 +145,24 @@ class SoundFile {
 
         }
 
+        void update_samples(const std::vector<float>& new_samples) {
+
+            if (new_samples.size() == size) {
+                samples = new_samples;
+            }
+
+            return;
+
+        }
+
         void plot_channels() {
+            
+            std::vector<std::vector<float>> channels(channel_count, std::vector<float>(frames));
+            for (int i = 0; i < (frames * channel_count); ++i) {
+                channels[i % channel_count][std::floor(i / channel_count)] = samples[i];
+            }
 
             plt::figure();
-
             for (int i = 0; i < channel_count; ++i) {
                 plt::plot(channels[i]);
             }
@@ -155,7 +174,6 @@ class SoundFile {
         void plot_samples() {
 
             plt::figure();
-
             plt::plot(samples);
 
             return;
@@ -180,22 +198,55 @@ int main(int argc, char** argv) {
     SoundFile file("../materials/sample.wav");
 
     file.plot_channels();
-    //file.alter_all_channels(0.45);
-    file.plot_channels();
+    file.plot_samples();
 
     file.show();
 
-    file.write_to_file("../materials/created.wav");
-
-
-    std::vector<float> P1 = {0.000, 0.643, 0.985, 0.866, 0.342, -0.342, -0.866, -0.985, -0.643, 0.000};
-    std::vector<std::complex<float>> Xk = DFT(P1);
     
-    std::vector<float> P2 = InverseDFT(Xk);
+    { // plotting complex numbers
+        
+        std::vector<float> samples = file.get_samples();
+    
+        std::vector<std::complex<float>> FFTData = FFTHelper(samples);
 
-    for (const auto& num: P2) {
-        printf("%f, ", num);
+        float sr = file.get_sample_rate();
+        int N = FFTData.size();
+
+        std::vector<float> Frequencies;
+        std::vector<float> Magnitudes;
+
+        for (int i = 0; i < N / 2; ++i) {
+
+            float freq = static_cast<float>(i) * sr / N;
+
+            if (freq <= 2000.0f) {
+                
+                FFTData[i] = 0.0f;
+
+                if (i > 0) {
+                    FFTData[N - i] = 0.0f;
+                }
+
+            }
+
+            Frequencies.push_back(freq);
+            Magnitudes.push_back(std::abs(FFTData[i]));
+        }
+        
+        plt::figure_size(1200, 600);
+        plt::plot(Frequencies, Magnitudes, "b-");
+        plt::xlabel("Frequency (Hz)");
+        plt::ylabel("Magnitude");
+        plt::title("Sound Frequency Spectrum (C++)");
+        plt::grid(true);
+        plt::show();
+
+        std::vector<float> InverseFFTData = InverseFFTHelper(FFTData);
+        file.update_samples(InverseFFTData);
+        file.write_to_file("../materials/created.wav");
+    
     }
+
 
     return 0;
 

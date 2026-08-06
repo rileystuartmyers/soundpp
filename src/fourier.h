@@ -10,6 +10,74 @@
 const float PI = acos(-1);
 const std::complex<float> I(0, 1);
 
+std::vector<std::complex<float>> ConvertDiscreteVectorToComplexVector(const std::vector<float>& Floats) {
+
+    std::vector<std::complex<float>> ComplexNumbers(Floats.size());
+    for (int i = 0; i < Floats.size(); ++i) {
+        ComplexNumbers[i] = std::complex(Floats[i], 0.0f);
+    }
+
+    return ComplexNumbers;
+
+}
+
+void FFT(std::vector<std::complex<float>>& Xk) {
+
+    size_t N = Xk.size();
+    if (N <= 1) return;
+
+    std::vector<std::complex<float>> odds(N / 2);
+    std::vector<std::complex<float>> evens(N / 2);
+    for (size_t i = 0; i < N / 2; ++i) {
+        odds[i] = Xk[(2 * i) + 1];
+        evens[i] = Xk[(2 * i)];
+    }
+
+    FFT(odds);
+    FFT(evens);
+
+    for (size_t k = 0; k < N / 2; ++k) {
+
+        float angle = (-2.0f) * PI * k / N;
+
+        std::complex<float> twiddle(std::cos(angle), std::sin(angle));
+        std::complex<float> t = twiddle * odds[k];
+
+        Xk[k] = evens[k] + t;
+        Xk[k + N / 2] = evens[k] - t;
+
+    }
+
+}
+
+std::vector<std::complex<float>> FFTHelper(const std::vector<float>& Polynomial) {
+
+    std::vector<std::complex<float>> Xk = ConvertDiscreteVectorToComplexVector(Polynomial);
+    FFT(Xk);
+    return Xk;
+
+}
+
+std::vector<float> InverseFFTHelper(std::vector<std::complex<float>> Xk) {
+
+    size_t N = Xk.size();
+    std::vector<float> Polynomial(N);
+
+    for (size_t i = 0; i < N; ++i) {
+        Xk[i] = std::conj(Xk[i]);
+    }
+
+    FFT(Xk);
+
+    for (size_t i = 0; i < N; ++i) {
+        std::complex<float> reconjugated_complex = std::conj(Xk[i]);
+        Polynomial[i] = reconjugated_complex.real() / static_cast<float>(N);
+    }
+
+    return Polynomial;
+
+}
+
 std::vector<std::complex<float>> DFT(const std::vector<float>& Polynomial) {
 
     int N = Polynomial.size();
