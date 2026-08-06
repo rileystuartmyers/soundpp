@@ -10,6 +10,18 @@
 const float PI = acos(-1);
 const std::complex<float> I(0, 1);
 
+long int FindNextPowerOfTwo(int n) {
+
+    if (n <= 0) return 0;
+
+    int powerOfTwo = 1;
+    while (powerOfTwo < n) {
+        powerOfTwo = powerOfTwo << 1;
+    }
+
+    return powerOfTwo;
+
+}
 std::vector<std::complex<float>> ConvertDiscreteVectorToComplexVector(const std::vector<float>& Floats) {
 
     std::vector<std::complex<float>> ComplexNumbers(Floats.size());

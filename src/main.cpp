@@ -70,6 +70,10 @@ class SoundFile {
 
                 file.read(samples.data(), size);
                 
+                
+                size = FindNextPowerOfTwo(size);
+                samples.resize(FindNextPowerOfTwo(size));
+                
                 /*
                 for (int i = 0; i < (frames * channel_count); ++i) {
                     channels[i % channel_count][std::floor(i / channel_count)] = samples[i];
@@ -197,17 +201,15 @@ int main(int argc, char** argv) {
  
     SoundFile file("../materials/sample.wav");
 
-    file.plot_channels();
     file.plot_samples();
 
-    file.show();
 
-    
     { // plotting complex numbers
         
         std::vector<float> samples = file.get_samples();
-    
+        std::cout << samples.size() << '\n';
         std::vector<std::complex<float>> FFTData = FFTHelper(samples);
+        std::cout << FFTData.size() << '\n';
 
         float sr = file.get_sample_rate();
         int N = FFTData.size();
@@ -219,7 +221,7 @@ int main(int argc, char** argv) {
 
             float freq = static_cast<float>(i) * sr / N;
 
-            if (freq <= 2000.0f) {
+            if ( (freq >= 1500.0f) && (freq <= 2000.0f) ){
                 
                 FFTData[i] = 0.0f;
 
@@ -233,16 +235,23 @@ int main(int argc, char** argv) {
             Magnitudes.push_back(std::abs(FFTData[i]));
         }
         
-        plt::figure_size(1200, 600);
-        plt::plot(Frequencies, Magnitudes, "b-");
-        plt::xlabel("Frequency (Hz)");
-        plt::ylabel("Magnitude");
-        plt::title("Sound Frequency Spectrum (C++)");
-        plt::grid(true);
-        plt::show();
-
+        {    
+            plt::figure_size(1200, 600);
+            plt::plot(Frequencies, Magnitudes, "b-");
+            plt::xlabel("Frequency (Hz)");
+            plt::ylabel("Magnitude");
+            plt::title("Sound Frequency Spectrum (C++)");
+            plt::grid(true);
+            plt::show();
+        }
+            
         std::vector<float> InverseFFTData = InverseFFTHelper(FFTData);
+        std::cout << InverseFFTData.size() << '\n';
         file.update_samples(InverseFFTData);
+
+        file.plot_samples();
+        file.show();
+
         file.write_to_file("../materials/created.wav");
     
     }
