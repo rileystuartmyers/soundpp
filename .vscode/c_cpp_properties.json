@@ -6,7 +6,7 @@
                 "${workspaceFolder}/**",
                 "/usr/include/python3.12",
                 "/usr/lib/python3/dist-packages/numpy/core/include",
-                "/home/stuart/gitproj/sound_analysis_cpp/include"
+                "/home/stuart/gitproj/soundpp/include"
             ],
             "defines": [],
             "compilerPath": "/usr/bin/g++",

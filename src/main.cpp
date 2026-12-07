@@ -200,16 +200,14 @@ class SoundFile {
 int main(int argc, char** argv) {
  
     SoundFile file("../materials/sample.wav");
-
+    
     file.plot_samples();
 
 
     { // plotting complex numbers
         
         std::vector<float> samples = file.get_samples();
-        std::cout << samples.size() << '\n';
         std::vector<std::complex<float>> FFTData = FFTHelper(samples);
-        std::cout << FFTData.size() << '\n';
 
         float sr = file.get_sample_rate();
         int N = FFTData.size();
@@ -246,7 +244,6 @@ int main(int argc, char** argv) {
         }
             
         std::vector<float> InverseFFTData = InverseFFTHelper(FFTData);
-        std::cout << InverseFFTData.size() << '\n';
         file.update_samples(InverseFFTData);
 
         file.plot_samples();

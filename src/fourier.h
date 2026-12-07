@@ -2,6 +2,7 @@
 #include <vector>
 
 #include <complex>
+#include <cmath>
 #include <numbers>
 
 #ifndef FOURIER_H
@@ -10,11 +11,11 @@
 const float PI = acos(-1);
 const std::complex<float> I(0, 1);
 
-long int FindNextPowerOfTwo(int n) {
+size_t FindNextPowerOfTwo(int n) {
 
     if (n <= 0) return 0;
 
-    int powerOfTwo = 1;
+    size_t powerOfTwo = 1;
     while (powerOfTwo < n) {
         powerOfTwo = powerOfTwo << 1;
     }
@@ -22,7 +23,7 @@ long int FindNextPowerOfTwo(int n) {
     return powerOfTwo;
 
 }
-std::vector<std::complex<float>> ConvertDiscreteVectorToComplexVector(const std::vector<float>& Floats) {
+inline std::vector<std::complex<float>> ConvertDiscreteVectorToComplexVector(const std::vector<float>& Floats) {
 
     std::vector<std::complex<float>> ComplexNumbers(Floats.size());
     for (int i = 0; i < Floats.size(); ++i) {
@@ -50,9 +51,9 @@ void FFT(std::vector<std::complex<float>>& Xk) {
 
     for (size_t k = 0; k < N / 2; ++k) {
 
-        float angle = (-2.0f) * PI * k / N;
+        double angle = (-2.0f) * PI * k / N;
 
-        std::complex<float> twiddle(std::cos(angle), std::sin(angle));
+        std::complex<float> twiddle((float)std::cos(angle), (float)std::sin(angle));
         std::complex<float> t = twiddle * odds[k];
 
         Xk[k] = evens[k] + t;
@@ -62,7 +63,7 @@ void FFT(std::vector<std::complex<float>>& Xk) {
 
 }
 
-std::vector<std::complex<float>> FFTHelper(const std::vector<float>& Polynomial) {
+inline std::vector<std::complex<float>> FFTHelper(const std::vector<float>& Polynomial) {
 
     std::vector<std::complex<float>> Xk = ConvertDiscreteVectorToComplexVector(Polynomial);
     FFT(Xk);
@@ -70,7 +71,7 @@ std::vector<std::complex<float>> FFTHelper(const std::vector<float>& Polynomial)
 
 }
 
-std::vector<float> InverseFFTHelper(std::vector<std::complex<float>> Xk) {
+inline std::vector<float> InverseFFTHelper(std::vector<std::complex<float>> Xk) {
 
     size_t N = Xk.size();
     std::vector<float> Polynomial(N);
@@ -90,7 +91,7 @@ std::vector<float> InverseFFTHelper(std::vector<std::complex<float>> Xk) {
 
 }
 
-std::vector<std::complex<float>> DFT(const std::vector<float>& Polynomial) {
+inline std::vector<std::complex<float>> DFT(const std::vector<float>& Polynomial) {
 
     int N = Polynomial.size();
     
@@ -130,7 +131,7 @@ std::vector<std::complex<float>> DFT(const std::vector<float>& Polynomial) {
 
 }
 
-std::vector<float> InverseDFT(std::vector<std::complex<float>>& Xk) {
+inline std::vector<float> InverseDFT(std::vector<std::complex<float>>& Xk) {
 
     int N = Xk.size();
 
